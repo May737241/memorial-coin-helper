@@ -2,8 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>纪念币预约助手 · 在线版</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>纪念币预约助手</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#7b4dff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="预约助手">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
   <style>
     :root {
@@ -91,6 +98,42 @@
     .status { text-align: center; min-height: 20px; font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0; }
     .status.ok { color: var(--green); } .status.err { color: var(--red); }
     .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 22px; line-height: 1.85; }
+
+    /* 悬浮球：默认仅一个小圆点，展开后显示可复制的信息卡 */
+    .fab {
+      position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      z-index: 99; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    }
+    .fab-bubble {
+      width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85);
+      background: linear-gradient(135deg, #8b5cf6, #5b2fd6); color: #fff; font-size: 22px;
+      box-shadow: 0 8px 22px rgba(91,47,214,0.45); cursor: pointer; user-select: none;
+      display: flex; align-items: center; justify-content: center; transition: transform .16s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fab-bubble:active { transform: scale(0.92); }
+    .fab-card {
+      width: min(280px, calc(100vw - 32px)); background: rgba(255,255,255,0.94);
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+      border: 1px solid #fff; border-radius: 16px; padding: 13px;
+      box-shadow: 0 12px 36px rgba(91,47,214,0.28); transform-origin: bottom right;
+      transition: opacity .18s, transform .18s;
+    }
+    .fab-card[hidden] { display: none; }
+    .fab-card h3 { margin: 0 0 4px; font-size: 13px; color: var(--deep); display: flex; align-items: center; gap: 6px; }
+    .fab-card h3 .mini-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--purple); }
+    .fab-empty { color: var(--muted); font-size: 12px; padding: 10px 2px; }
+    .fab-row {
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px;
+      background: rgba(123,77,255,0.07); margin-top: 6px; cursor: pointer;
+    }
+    .fab-row:active { background: rgba(123,77,255,0.16); }
+    .fab-row .k { font-size: 11px; color: var(--muted); min-width: 48px; }
+    .fab-row .v { font-size: 13px; color: var(--text); font-weight: 600; flex: 1; word-break: break-all; }
+    .fab-row .cp { font-size: 11px; color: var(--purple); font-weight: 700; flex-shrink: 0; }
+    .fab-hint { font-size: 11px; color: var(--muted); margin-top: 9px; text-align: center; }
+    .install-bar { display: none; }
+    .install-bar.show { display: block; }
   </style>
 </head>
 <body>
@@ -157,6 +200,25 @@
     </div>
   </div>
 
+  <!-- 安装到桌面提示（仅支持的浏览器显示） -->
+  <div class="install-bar" id="installBar">
+    <div class="card" style="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:100;margin:0;display:flex;align-items:center;gap:10px;">
+      <div style="flex:1;font-size:12px;color:var(--deep);"><b>装到手机桌面</b><br><span style="color:var(--muted);">像 App 一样全屏打开</span></div>
+      <button class="btn btn-primary" id="btnInstall" style="height:36px;padding:0 14px;">安装</button>
+      <button class="mini" id="btnInstallClose" style="width:30px;height:30px;" title="关闭">✕</button>
+    </div>
+  </div>
+
+  <!-- 悬浮球：收起时仅一个小圆点，点击展开信息卡 -->
+  <div class="fab" id="fab">
+    <div class="fab-card" id="fabCard" hidden>
+      <h3><span class="mini-dot"></span><span id="fabName">我的预约信息</span></h3>
+      <div id="fabRows"></div>
+      <div class="fab-hint">点任意一行即可复制 · 再点右下角圆球收起</div>
+    </div>
+    <div class="fab-bubble" id="fabBubble" title="点开快速复制信息">纪</div>
+  </div>
+
   <script>
   (function () {
     'use strict';
@@ -190,6 +252,43 @@
             '</div></div>';
         }).join('');
       }
+      renderFab();
+    }
+
+    function renderFab() {
+      var p = current();
+      $('fabName').textContent = p ? p.name + ' · 快速复制' : '我的预约信息';
+      if (!p) {
+        $('fabRows').innerHTML = '<div class="fab-empty">还没有信息，请先在上方添加。</div>';
+        return;
+      }
+      var rows = [
+        { k: '姓名', v: p.name },
+        { k: '身份证', v: p.idNumber },
+        { k: '手机号', v: p.phone },
+        { k: '网点', v: p.outlet },
+        { k: '数量', v: (p.quantity || 1) + ' 枚' }
+      ];
+      $('fabRows').innerHTML = rows.filter(function (r) { return r.v; }).map(function (r, i) {
+        return '<div class="fab-row" data-i="' + i + '"><span class="k">' + r.k + '</span>' +
+          '<span class="v">' + esc(r.v) + '</span><span class="cp">复制</span></div>';
+      }).join('');
+      $('fabRows')._vals = rows.filter(function (r) { return r.v; }).map(function (r) { return String(r.v); });
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { status('已复制：' + text, 'ok'); })
+          .catch(function () { fallbackCopy(text); });
+      } else { fallbackCopy(text); }
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); status('已复制：' + text, 'ok'); }
+      catch (e) { status('复制失败，请长按选择文字', 'err'); }
+      ta.remove();
     }
 
     function openForm(p) {
@@ -331,6 +430,47 @@
         status('已开始下载，解压后按说明安装即可', 'ok');
       } catch (e) { status('下载失败：' + e.message, 'err'); }
     });
+
+    /* 悬浮球：点圆球展开/收起；点行复制 */
+    $('fabBubble').addEventListener('click', function () {
+      var card = $('fabCard');
+      card.hidden = !card.hidden;
+      if (!card.hidden) renderFab();
+    });
+    $('fabRows').addEventListener('click', function (e) {
+      var row = e.target.closest('.fab-row');
+      if (!row) return;
+      var vals = $('fabRows')._vals || [];
+      var v = vals[parseInt(row.getAttribute('data-i'), 10)];
+      if (v != null) copyText(v);
+    });
+
+    /* PWA 安装提示 */
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferredPrompt = e;
+      if (sessionStorage.getItem('mch_install_dismissed') !== '1') $('installBar').classList.add('show');
+    });
+    $('btnInstall').addEventListener('click', function () {
+      $('installBar').classList.remove('show');
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
+      } else {
+        status('iPhone：点浏览器底部分享按钮 →「添加到主屏幕」；安卓：点右上角菜单 →「安装应用 / 添加到主屏幕」', 'ok');
+      }
+    });
+    $('btnInstallClose').addEventListener('click', function () {
+      $('installBar').classList.remove('show');
+      sessionStorage.setItem('mch_install_dismissed', '1');
+    });
+
+    /* 注册 Service Worker（离线可用 + 可安装） */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
 
     load();
   })();
