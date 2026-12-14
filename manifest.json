@@ -17,7 +17,9 @@
     "*://*.ccb.com/*",
     "*://*.psbc.com/*",
     "*://*.bankcomm.com/*",
-    "*://*.cscb.com.cn/*"
+    "*://*.cscb.com.cn/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "action": {
     "default_popup": "popup.html",

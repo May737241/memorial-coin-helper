@@ -55,6 +55,10 @@
         </label>
       </div>
 
+      <div class="mobile-row">
+        <button type="button" id="btnMobile" class="btn btn-mobile">📱 生成手机书签</button>
+      </div>
+
       <div class="footer-row">
         <button type="button" id="btnExport" class="link-btn">导出</button>
         <span class="footer-sep">|</span>
@@ -97,6 +101,26 @@
         <button type="button" id="btnSave" class="btn btn-primary">保存</button>
         <button type="button" id="btnCancel" class="btn btn-ghost">取消</button>
       </div>
+      <div id="formStatus" class="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="mobileView" class="subview" hidden>
+      <header class="subbar">
+        <span>手机书签填表</span>
+        <button type="button" id="btnCloseMobile" class="icon-btn" title="关闭">×</button>
+      </header>
+      <div class="bookmark-box">
+        <p class="bookmark-tip">
+          把下方链接<b>复制并在手机浏览器打开</b>，保存为书签。以后在银行的预约网页上点这个书签，即可尝试一键填入当前选择的信息。
+          <br><br>⚠️ 手机系统安全限制较多，部分浏览器/银行 App 内无法运行书签脚本，成功率不保证；建议优先用电脑上的扩展。
+        </p>
+        <textarea id="bookmarkLink" class="bookmark-link" readonly></textarea>
+        <div class="bookmark-actions">
+          <button type="button" id="btnCopyBookmark" class="btn btn-primary">复制链接</button>
+          <button type="button" id="btnDownloadBookmark" class="btn btn-ghost">下载 .txt</button>
+        </div>
+        <p class="bookmark-note">链接里已包含你当前选择的姓名、证件号等信息，请像保护密码一样保管，不要随意发给别人。</p>
+      </div>
     </section>
 
     <section id="helpView" class="subview" hidden>
@@ -110,7 +134,8 @@
         <p><b>3. 自动获取验证码</b><br>开启后，插件会尝试点击页面上的「获取验证码」按钮，并持续监听剪贴板和页面提示中的 4–8 位数字。浏览器插件无法直接读取手机短信，请复制短信验证码（很多手机会自动复制）。</p>
         <p><b>4. 自动填写验证码</b><br>开启后，获取到的验证码会自动写入页面的验证码输入框；若只开启「自动获取」而未开启此项，弹窗会提示验证码，由你手动输入。</p>
         <p><b>5. 自动点击</b><br>开启后，填写完成会尝试点击页面上的「确认预约 / 提交」按钮。请确认信息无误后再开启，避免误提交。</p>
-        <p><b>6. 导入 / 导出</b><br>「导出」保存为 JSON 文件备份；「导入」可从备份文件恢复信息。</p>
+        <p><b>6. 手机使用</b><br>点「生成手机书签」，复制生成的链接，在手机浏览器打开并存为书签。在银行预约网页点该书签可尝试自动填表。<b>注意</b>：手机系统和银行 App 限制较多，成功率不保证；信息已包含在链接中，请勿外传。</p>
+        <p><b>7. 导入 / 导出</b><br>「导出」保存为 JSON 文件备份；「导入」可从备份文件恢复信息。</p>
         <p class="help-note">所有信息仅保存在本机浏览器本地存储中，不会上传到任何服务器。</p>
       </div>
     </section>

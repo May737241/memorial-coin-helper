@@ -13,14 +13,22 @@
   let statusTimer = null;
 
   function setStatus(message, kind) {
-    const el = $('status');
-    el.textContent = message || '';
-    el.className = 'status' + (kind ? ' ' + kind : '');
+    // 主界面状态栏与表单页状态栏同步更新，确保校验错误在任何视图都可见
+    ['status', 'formStatus'].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = message || '';
+      el.className = 'status' + (kind ? ' ' + kind : '');
+    });
     clearTimeout(statusTimer);
     if (message) {
       statusTimer = setTimeout(() => {
-        el.textContent = '';
-        el.className = 'status';
+        ['status', 'formStatus'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          el.textContent = '';
+          el.className = 'status';
+        });
       }, 5000);
     }
   }
@@ -29,6 +37,7 @@
     $('mainView').hidden = name !== 'main';
     $('formView').hidden = name !== 'form';
     $('helpView').hidden = name !== 'help';
+    $('mobileView').hidden = name !== 'mobile';
   }
 
   async function loadState() {
@@ -77,7 +86,7 @@
     $('infoCard').hidden = !p;
     $('emptyTip').hidden = !!p;
 
-    ['btnFill', 'btnEdit', 'btnDelete'].forEach((id) => { $(id).disabled = !p; });
+    ['btnFill', 'btnEdit', 'btnDelete', 'btnMobile'].forEach((id) => { $(id).disabled = !p; });
     $('optCaptcha').checked = !!state.settings.autoCaptcha;
     $('optAutoFillCaptcha').checked = !!state.settings.autoFillCaptcha;
     $('optAutoClick').checked = !!state.settings.autoClick;
@@ -119,7 +128,12 @@
       state.profiles.push({ id, ...record });
       state.settings.selectedId = id;
     }
-    await saveState();
+    try {
+      await saveState();
+    } catch (err) {
+      setStatus('保存失败：' + err.message, 'err');
+      return;
+    }
     render();
     showView('main');
     setStatus(state.editingId ? '修改已保存' : '信息已添加', 'ok');
@@ -341,17 +355,20 @@
     }
 
     async function readSmsCode() {
+      // 优先从页面文本读取（测试页会把验证码直接显示在页面上）
+      const body = document.body ? (document.body.innerText || '') : '';
+      const pageMatch = body.match(/(?:演示验证码|验证码|短信码)[：:\s]*(\d{4,8})/);
+      if (pageMatch) return pageMatch[1];
+      // 再从剪贴板读取（真实场景：用户复制短信验证码）
       try {
         const text = await navigator.clipboard.readText();
         const match = String(text || '').match(/(?:验证码|短信码|code)[^\d]{0,12}(\d{4,8})/i) ||
           String(text || '').match(/\b\d{4,8}\b/);
         if (match) return match[1] || match[0];
       } catch (err) {
-        // 剪贴板不可用时回退到页面文本
+        // 剪贴板不可用时忽略
       }
-      const body = document.body ? (document.body.innerText || '') : '';
-      const match = body.match(/(?:验证码|短信码)[^\d]{0,12}(\d{4,8})/);
-      return match ? match[1] : null;
+      return null;
     }
 
     function startCaptchaWatcher(input, shouldFill, report) {
@@ -466,6 +483,98 @@
     return report;
   }
 
+  /* 生成手机书签小工具：把填表脚本和当前信息打包成 javascript: 链接 */
+  function buildBookmarklet(profile) {
+    const payload = {
+      name: profile.name || '',
+      idNumber: profile.idNumber || '',
+      phone: profile.phone || '',
+      outlet: profile.outlet || '',
+      quantity: String(profile.quantity || 1)
+    };
+    // 注入到手机页面的自包含脚本，不依赖外部变量
+    const script = function (data) {
+      var labels = {
+        name: ['姓名', '客户姓名', 'name', 'custname'],
+        idNumber: ['身份证', '证件号', '证件号码', 'idcard', 'certno'],
+        phone: ['手机', '手机号', '手机号码', '电话', 'mobile', 'phone', 'tel'],
+        outlet: ['网点', '预约网点', '营业网点', 'outlet', 'branch'],
+        quantity: ['数量', '预约数量', '份数', 'quantity', 'count', 'num']
+      };
+      function setValue(el, value) {
+        if (!el || !value) return false;
+        var proto = el.tagName === 'SELECT' ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype;
+        var setter = Object.getOwnPropertyDescriptor(proto, 'value');
+        if (setter && setter.set) setter.set.call(el, value); else el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      function norm(s) { return String(s || '').toLowerCase().replace(/[\s:：*]/g, ''); }
+      function findField(keys) {
+        var all = document.querySelectorAll('input,select,textarea');
+        for (var i = 0; i < all.length; i++) {
+          var el = all[i];
+          var text = norm(el.name + ' ' + el.id + ' ' + (el.placeholder || '') + ' ' +
+            (el.getAttribute('aria-label') || '') + ' ' + (el.labels ? el.labels[0] && el.labels[0].innerText : ''));
+          for (var k = 0; k < keys.length; k++) {
+            if (text.indexOf(norm(keys[k])) >= 0 && el.type !== 'hidden') return el;
+          }
+        }
+        return null;
+      }
+      var done = [];
+      if (setValue(findField(labels.name), data.name)) done.push('姓名');
+      if (setValue(findField(labels.idNumber), data.idNumber)) done.push('证件号');
+      if (setValue(findField(labels.phone), data.phone)) done.push('手机');
+      var outlet = findField(labels.outlet);
+      if (outlet && outlet.tagName === 'SELECT') {
+        var target = data.outlet, opts = outlet.options, idx = -1;
+        for (var j = 0; j < opts.length; j++) {
+          if (norm(opts[j].text).indexOf(norm(target)) >= 0) { idx = j; break; }
+        }
+        if (idx >= 0) { outlet.selectedIndex = idx; outlet.dispatchEvent(new Event('change', { bubbles: true })); done.push('网点'); }
+      } else if (setValue(outlet, data.outlet)) done.push('网点');
+      if (setValue(findField(labels.quantity), data.quantity)) done.push('数量');
+      alert('纪念币预约助手：已尝试填写 ' + done.length + ' 项' + (done.length ? '（' + done.join('、') + '）' : '，未识别到表单字段，请确认已在预约页面打开'));
+    };
+    return 'javascript:' + encodeURIComponent('(' + script.toString() + ')(' + JSON.stringify(payload) + ')');
+  }
+
+  function openMobileBookmark() {
+    const p = currentProfile();
+    if (!p) return setStatus('请先添加预约信息', 'err');
+    const link = buildBookmarklet(p);
+    $('bookmarkLink').value = link;
+    showView('mobile');
+  }
+
+  async function copyBookmark() {
+    const text = $('bookmarkLink').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('链接已复制', 'ok');
+    } catch (err) {
+      $('bookmarkLink').select();
+      document.execCommand && document.execCommand('copy');
+      setStatus('已选中链接，请手动复制', 'ok');
+    }
+  }
+
+  function downloadBookmark() {
+    const text = $('bookmarkLink').value;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '手机填表书签.txt';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus('已下载书签文本', 'ok');
+  }
+
   function bindEvents() {
     $('btnAdd').addEventListener('click', () => openForm(null));
     $('btnCloseForm').addEventListener('click', () => showView('main'));
@@ -477,6 +586,10 @@
     $('btnDelete').addEventListener('click', deleteProfile);
     $('btnExport').addEventListener('click', exportProfiles);
     $('btnFill').addEventListener('click', fillCurrentPage);
+    $('btnMobile').addEventListener('click', openMobileBookmark);
+    $('btnCloseMobile').addEventListener('click', () => showView('main'));
+    $('btnCopyBookmark').addEventListener('click', copyBookmark);
+    $('btnDownloadBookmark').addEventListener('click', downloadBookmark);
 
     $('profileSelect').addEventListener('change', async (event) => {
       state.settings.selectedId = event.target.value;

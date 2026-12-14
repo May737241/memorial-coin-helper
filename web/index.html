@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>纪念币预约助手 · 在线版</title>
+  <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+  <style>
+    :root {
+      --purple: #7b4dff; --deep: #5b2fd6; --soft: #a882ff;
+      --text: #2f2a45; --muted: #8d86a8; --green: #1fb57a; --red: #e8524f;
+      --card: rgba(255,255,255,0.72); --line: rgba(255,255,255,0.9);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font: 14px/1.6 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      background: linear-gradient(135deg, #f3edff 0%, #ece5ff 40%, #e3f0ff 100%);
+      background-attachment: fixed; padding: 22px 14px 44px;
+    }
+    .glow1, .glow2 { position: fixed; border-radius: 50%; filter: blur(60px); z-index: 0; pointer-events: none; }
+    .glow1 { width: 280px; height: 280px; background: rgba(139,92,246,0.25); top: -90px; right: -80px; }
+    .glow2 { width: 260px; height: 260px; background: rgba(123,77,255,0.16); bottom: -100px; left: -80px; }
+    .wrap { max-width: 620px; margin: 0 auto; position: relative; z-index: 1; }
+
+    header { text-align: center; margin-bottom: 20px; }
+    .logo {
+      width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 17px;
+      background: linear-gradient(135deg, #8b5cf6, #5b2fd6);
+      box-shadow: 0 10px 26px rgba(91,47,214,0.35), inset 0 0 0 4px rgba(255,255,255,0.35);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-size: 27px; font-weight: 700;
+    }
+    h1 { margin: 0; font-size: 21px; letter-spacing: 0.5px; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+    .card {
+      background: var(--card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(91,47,214,0.10); padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 14px; color: var(--deep); display: flex; align-items: center; gap: 7px; }
+    .card h2 .dot { width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--soft), var(--purple)); }
+
+    label.field { display: block; margin-bottom: 11px; }
+    label.field > span { display: block; margin-bottom: 5px; color: #6b6488; font-size: 12px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line);
+      border-radius: 12px; background: rgba(255,255,255,0.85); font: inherit; color: var(--text);
+      box-shadow: 0 2px 8px rgba(91,47,214,0.05);
+    }
+    textarea { height: auto; padding: 10px 12px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--soft); box-shadow: 0 0 0 3px rgba(123,77,255,0.13); }
+
+    .btn {
+      height: 44px; padding: 0 16px; border: 0; border-radius: 12px; color: #fff;
+      font: inherit; font-weight: 700; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(91,47,214,0.20); transition: transform .14s, filter .14s;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: linear-gradient(120deg, #8b5cf6, #7b4dff); }
+    .btn-soft { background: linear-gradient(120deg, #a882ff, #7b4dff); }
+    .btn-ghost { background: rgba(123,77,255,0.10); color: var(--deep); box-shadow: none; }
+    .btn-block { width: 100%; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1; min-width: 90px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 13px; background: rgba(255,255,255,0.66);
+      border: 1px solid var(--line); cursor: pointer; transition: border-color .14s, background .14s;
+    }
+    .item.active { border-color: var(--purple); background: rgba(123,77,255,0.09); }
+    .item-main { min-width: 0; }
+    .item-name { font-weight: 700; color: var(--text); }
+    .item-meta { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-ops { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini { width: 32px; height: 32px; border: 0; border-radius: 9px; background: rgba(123,77,255,0.10); color: var(--deep); font-size: 15px; cursor: pointer; }
+    .mini.del { background: rgba(232,82,79,0.10); color: var(--red); }
+    .empty { text-align: center; color: var(--muted); padding: 22px 8px; font-size: 13px; }
+
+    .tip-box { background: rgba(123,77,255,0.07); border-radius: 12px; padding: 11px 13px; color: #635c80; font-size: 12px; line-height: 1.75; }
+    .tip-box b { color: var(--deep); }
+    .bookmark-link {
+      font: 11px/1.5 Consolas, monospace; width: 100%; border: 1px dashed rgba(123,77,255,0.4);
+      border-radius: 12px; padding: 9px; background: rgba(255,255,255,0.7); word-break: break-all; margin-bottom: 10px;
+    }
+    a.dl { display: block; text-align: center; text-decoration: none; }
+    .status { text-align: center; min-height: 20px; font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0; }
+    .status.ok { color: var(--green); } .status.err { color: var(--red); }
+    .foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 22px; line-height: 1.85; }
+  </style>
+</head>
+<body>
+  <div class="glow1"></div><div class="glow2"></div>
+  <div class="wrap">
+    <header>
+      <div class="logo">纪</div>
+      <h1>纪念币预约助手</h1>
+      <div class="subtitle">在线版 · 信息只保存在你自己的浏览器里</div>
+    </header>
+
+    <div class="card" id="formCard" hidden>
+      <h2><span class="dot"></span><span id="formTitle">添加信息</span></h2>
+      <label class="field"><span>姓名</span><input id="fName" placeholder="请输入姓名" autocomplete="off"></label>
+      <label class="field"><span>身份证号</span><input id="fId" placeholder="请输入身份证号" autocomplete="off"></label>
+      <label class="field"><span>手机号</span><input id="fPhone" type="tel" placeholder="请输入手机号" autocomplete="off"></label>
+      <label class="field"><span>预约网点</span><input id="fOutlet" placeholder="请输入预约网点" autocomplete="off"></label>
+      <label class="field"><span>预约数量（1-10）</span><input id="fQty" type="number" min="1" max="10" value="1"></label>
+      <div class="btn-row"><button class="btn btn-primary" id="btnSave">保存</button><button class="btn btn-ghost" id="btnCancel">取消</button></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>我的预约信息</h2>
+      <button class="btn btn-soft btn-block" id="btnAdd" style="margin-bottom:12px;">＋ 添加信息</button>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>📱 手机填表书签</h2>
+      <div class="tip-box">先添加并选中一条信息，点下方按钮生成链接。<b>复制后在手机浏览器打开并存为书签</b>，在银行预约网页点该书签即可尝试一键填表。<br>⚠️ 手机系统与银行 App 限制较多，成功率不保证，建议优先用电脑扩展。</div>
+      <button class="btn btn-primary btn-block" id="btnGenBookmark" style="margin-top:11px;">生成手机书签</button>
+    </div>
+
+    <div class="card" id="bookmarkCard" hidden>
+      <h2><span class="dot"></span>你的专属书签链接</h2>
+      <textarea class="bookmark-link" id="bookmarkLink" readonly></textarea>
+      <div class="btn-row"><button class="btn btn-primary" id="copyBookmark">复制链接</button><button class="btn btn-ghost" id="downloadBookmark">下载 .txt</button></div>
+      <p style="color:var(--muted);font-size:12px;margin:10px 0 0;">链接含你的个人信息，请妥善保管，勿随意转发。</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>💻 电脑浏览器插件</h2>
+      <div class="tip-box">电脑端插件可自动填写表单、验证码并自动提交，功能最完整。下载解压后按说明加载即可，<b>无需 GitHub 账号</b>。</div>
+      <a class="btn btn-soft btn-block dl" href="memorial-coin-helper.zip" style="margin-top:11px;">⬇ 下载电脑版插件（ZIP）</a>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>备份与恢复</h2>
+      <div class="btn-row"><button class="btn btn-ghost" id="btnExport">导出备份</button><button class="btn btn-ghost" id="btnImport">导入备份</button></div>
+    </div>
+
+    <div class="card" id="importCard" hidden>
+      <h2><span class="dot"></span>导入信息</h2>
+      <textarea id="importText" placeholder="粘贴之前导出的 JSON 内容"></textarea>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn btn-primary" id="btnDoImport">导入</button><button class="btn btn-ghost" id="btnCancelImport">取消</button></div>
+    </div>
+
+    <div class="status" id="status" role="status"></div>
+
+    <div class="foot">
+      信息仅保存在你当前浏览器本地，不会上传服务器。<br>
+      请遵守各银行预约活动规则，仅供个人学习与测试，风险自负。
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    var KEY = 'mch_profiles_v1';
+    var profiles = [], selectedId = null, editingId = null;
+    var $ = function (id) { return document.getElementById(id); };
+
+    function load() {
+      try { profiles = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { profiles = []; }
+      if (!Array.isArray(profiles)) profiles = [];
+      if (!profiles.some(function (p) { return p.id === selectedId; })) selectedId = profiles.length ? profiles[0].id : null;
+      render();
+    }
+    function save() { localStorage.setItem(KEY, JSON.stringify(profiles)); }
+    function current() { return profiles.find(function (p) { return p.id === selectedId; }) || null; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+    function status(msg, kind) { var el = $('status'); el.textContent = msg || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+
+    function render() {
+      var box = $('list');
+      if (!profiles.length) {
+        box.innerHTML = '<div class="empty">还没有预约信息，点上方「添加信息」开始。</div>';
+      } else {
+        box.innerHTML = profiles.map(function (p) {
+          return '<div class="item' + (p.id === selectedId ? ' active' : '') + '" data-id="' + esc(p.id) + '">' +
+            '<div class="item-main"><div class="item-name">' + esc(p.name) + '</div>' +
+            '<div class="item-meta">' + esc(p.phone) + ' · ' + esc(p.outlet || '未填网点') + ' · ' + esc(p.quantity || 1) + ' 枚</div></div>' +
+            '<div class="item-ops">' +
+            '<button class="mini" data-act="edit" data-id="' + esc(p.id) + '" title="编辑">✎</button>' +
+            '<button class="mini del" data-act="del" data-id="' + esc(p.id) + '" title="删除">✕</button>' +
+            '</div></div>';
+        }).join('');
+      }
+    }
+
+    function openForm(p) {
+      editingId = p ? p.id : null;
+      $('formTitle').textContent = p ? '编辑信息' : '添加信息';
+      $('fName').value = p ? (p.name || '') : '';
+      $('fId').value = p ? (p.idNumber || '') : '';
+      $('fPhone').value = p ? (p.phone || '') : '';
+      $('fOutlet').value = p ? (p.outlet || '') : '';
+      $('fQty').value = p ? (p.quantity || 1) : 1;
+      $('formCard').hidden = false;
+    }
+    function saveForm() {
+      var name = $('fName').value.trim(), idNumber = $('fId').value.trim(), phone = $('fPhone').value.trim();
+      var outlet = $('fOutlet').value.trim(), quantity = Number($('fQty').value);
+      if (!name) return status('请填写姓名', 'err');
+      if (!idNumber) return status('请填写身份证号', 'err');
+      if (!phone) return status('请填写手机号', 'err');
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) return status('预约数量需为 1 到 10', 'err');
+      var rec = { name: name, idNumber: idNumber, phone: phone, outlet: outlet, quantity: quantity };
+      if (editingId) {
+        var i = profiles.findIndex(function (p) { return p.id === editingId; });
+        if (i >= 0) profiles[i] = Object.assign({}, profiles[i], rec);
+        selectedId = editingId;
+      } else {
+        var id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        profiles.push(Object.assign({ id: id }, rec)); selectedId = id;
+      }
+      save(); render(); $('formCard').hidden = true;
+      status(editingId ? '修改已保存' : '信息已添加', 'ok'); editingId = null;
+    }
+    function del(id) {
+      var p = profiles.find(function (x) { return x.id === id; });
+      if (!p || !confirm('确定删除「' + p.name + '」吗？')) return;
+      profiles = profiles.filter(function (x) { return x.id !== id; });
+      if (selectedId === id) selectedId = profiles.length ? profiles[0].id : null;
+      save(); render(); status('已删除', 'ok');
+    }
+
+    function buildBookmarklet(data) {
+      var script = function (d) {
+        var L = { n:['姓名','客户姓名','name','custname'], i:['身份证','证件号','证件号码','idcard','certno'], p:['手机','手机号','手机号码','电话','mobile','phone','tel'], o:['网点','预约网点','营业网点','outlet','branch'], q:['数量','预约数量','份数','quantity','count','num'] };
+        function norm(s) { return String(s || '').toLowerCase().replace(/[\s:：*]/g, ''); }
+        function set(el, v) { if (!el || !v) return false; var proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype; var sd = Object.getOwnPropertyDescriptor(proto, 'value'); if (sd && sd.set) sd.set.call(el, v); else el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+        function find(keys) { var all = document.querySelectorAll('input,select,textarea'); for (var i = 0; i < all.length; i++) { var el = all[i]; var t = norm(el.name + ' ' + el.id + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')); for (var k = 0; k < keys.length; k++) { if (t.indexOf(norm(keys[k])) >= 0 && el.type !== 'hidden') return el; } } return null; }
+        var done = [];
+        if (set(find(L.n), d.n)) done.push('姓名');
+        if (set(find(L.i), d.i)) done.push('证件号');
+        if (set(find(L.p), d.p)) done.push('手机');
+        var o = find(L.o);
+        if (o && o.tagName === 'SELECT') { var idx = -1; for (var j = 0; j < o.options.length; j++) { if (norm(o.options[j].text).indexOf(norm(d.o)) >= 0) { idx = j; break; } } if (idx >= 0) { o.selectedIndex = idx; o.dispatchEvent(new Event('change', { bubbles: true })); done.push('网点'); } }
+        else if (set(o, d.o)) done.push('网点');
+        if (set(find(L.q), d.q)) done.push('数量');
+        alert('纪念币预约助手：已尝试填写 ' + done.length + ' 项' + (done.length ? '（' + done.join('、') + '）' : '，未识别到表单，请确认已在预约页面打开'));
+      };
+      return 'javascript:' + encodeURIComponent('(' + script.toString() + ')(' + JSON.stringify(data) + ')');
+    }
+    function genBookmark() {
+      var p = current(); if (!p) return status('请先添加预约信息', 'err');
+      $('bookmarkLink').value = buildBookmarklet({ n:p.name, i:p.idNumber, p:p.phone, o:p.outlet || '', q:String(p.quantity || 1) });
+      $('bookmarkCard').hidden = false;
+      $('bookmarkCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      status('已生成，请复制保存', 'ok');
+    }
+    function copyBookmark() {
+      var el = $('bookmarkLink');
+      try { navigator.clipboard.writeText(el.value).then(function () { status('已复制，请在手机浏览器存为书签', 'ok'); }); }
+      catch (e) { el.select(); document.execCommand && document.execCommand('copy'); status('已选中，请手动复制', 'ok'); }
+    }
+    function downloadBookmark() {
+      var blob = new Blob([$('bookmarkLink').value], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = '手机填表书签.txt'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    function exportAll() {
+      if (!profiles.length) return status('没有可导出的信息', 'err');
+      var blob = new Blob([JSON.stringify({ app:'纪念币预约助手', version:1, profiles:profiles }, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = '纪念币预约信息-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      status('已导出 ' + profiles.length + ' 条', 'ok');
+    }
+    function doImport() {
+      try {
+        var parsed = JSON.parse($('importText').value);
+        var list = Array.isArray(parsed) ? parsed : parsed.profiles;
+        if (!Array.isArray(list)) throw new Error('没有 profiles 列表');
+        var valid = list.filter(function (p) { return p && p.name && p.idNumber && p.phone; });
+        if (!valid.length) throw new Error('没有有效信息');
+        var ids = new Set(profiles.map(function (p) { return p.id; }));
+        var added = 0;
+        valid.forEach(function (p, i) {
+          var id = p.id && !ids.has(p.id) ? p.id : 'p_' + Date.now() + '_' + i;
+          if (ids.has(id)) return; ids.add(id);
+          profiles.push({ id:id, name:String(p.name), idNumber:String(p.idNumber), phone:String(p.phone), outlet:String(p.outlet || ''), quantity:Number(p.quantity) || 1 });
+          added++;
+        });
+        if (!selectedId && profiles.length) selectedId = profiles[0].id;
+        save(); render(); $('importCard').hidden = true; $('importText').value = '';
+        status('已导入 ' + added + ' 条', 'ok');
+      } catch (e) { status('导入失败：' + e.message, 'err'); }
+    }
+
+    $('list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-act]');
+      if (btn) {
+        e.stopPropagation();
+        var act = btn.getAttribute('data-act'), id = btn.getAttribute('data-id');
+        if (act === 'edit') openForm(profiles.find(function (p) { return p.id === id; }));
+        else if (act === 'del') del(id);
+        return;
+      }
+      var item = e.target.closest('.item');
+      if (item) { selectedId = item.getAttribute('data-id'); save(); render(); }
+    });
+    $('btnAdd').addEventListener('click', function () { openForm(null); });
+    $('btnSave').addEventListener('click', saveForm);
+    $('btnCancel').addEventListener('click', function () { $('formCard').hidden = true; });
+    $('btnGenBookmark').addEventListener('click', genBookmark);
+    $('copyBookmark').addEventListener('click', copyBookmark);
+    $('downloadBookmark').addEventListener('click', downloadBookmark);
+    $('btnExport').addEventListener('click', exportAll);
+    $('btnImport').addEventListener('click', function () { $('importCard').hidden = false; });
+    $('btnCancelImport').addEventListener('click', function () { $('importCard').hidden = true; });
+    $('btnDoImport').addEventListener('click', doImport);
+
+    load();
+  })();
+  </script>
+</body>
+</html>
