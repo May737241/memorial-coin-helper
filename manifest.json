@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "纪念币预约助手",
+  "version": "1.0.0",
+  "description": "保存多套预约信息，在银行纪念币预约页面一键填写姓名、证件号、手机号、网点和数量。",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "clipboardRead"
+  ],
+  "host_permissions": [
+    "*://*.icbc.com.cn/*",
+    "*://*.abchina.com/*",
+    "*://*.cmbchina.com/*",
+    "*://*.boc.cn/*",
+    "*://*.ccb.com/*",
+    "*://*.psbc.com/*",
+    "*://*.bankcomm.com/*",
+    "*://*.cscb.com.cn/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "纪念币预约助手",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

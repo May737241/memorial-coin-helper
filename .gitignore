@@ -1,0 +1,21 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Build / temp
+*.zip
+*.log
+node_modules/
+dist/
+build/
+
+# Local secrets (never commit)
+.env
+*.pem
+*.key

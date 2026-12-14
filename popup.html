@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>纪念币预约助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <header class="titlebar">
+      <span class="title">纪念币预约助手</span>
+      <button type="button" id="btnAdd" class="icon-btn" title="添加信息">+</button>
+    </header>
+
+    <main id="mainView">
+      <div class="field-block">
+        <span class="block-label">预约信息</span>
+        <div class="select-wrap">
+          <select id="profileSelect" aria-label="预约信息"></select>
+        </div>
+      </div>
+
+      <div class="info-card" id="infoCard">
+        <div class="info-row"><span class="info-key">姓名：</span><span class="info-value" id="vName">—</span></div>
+        <div class="info-row"><span class="info-key">身份证号：</span><span class="info-value" id="vId">—</span></div>
+        <div class="info-row"><span class="info-key">手机号：</span><span class="info-value" id="vPhone">—</span></div>
+        <div class="info-row"><span class="info-key">预约网点：</span><span class="info-value" id="vOutlet">—</span></div>
+        <div class="info-row"><span class="info-key">预约数量：</span><span class="info-value" id="vQty">—</span></div>
+      </div>
+
+      <div class="empty-tip" id="emptyTip" hidden>还没有保存信息，点右上角「+」添加一条。</div>
+
+      <div class="btn-row">
+        <button type="button" id="btnFill" class="btn btn-primary">填写</button>
+        <button type="button" id="btnEdit" class="btn btn-success">编辑</button>
+        <button type="button" id="btnDelete" class="btn btn-danger">删除</button>
+      </div>
+
+      <div class="option-row">
+        <label class="option-item" for="optCaptcha">
+          <span>自动获取验证码</span>
+          <input type="checkbox" id="optCaptcha">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="option-item" for="optAutoFillCaptcha">
+          <span>自动填写验证码</span>
+          <input type="checkbox" id="optAutoFillCaptcha">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+        <label class="option-item" for="optAutoClick">
+          <span>自动点击</span>
+          <input type="checkbox" id="optAutoClick">
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      </div>
+
+      <div class="footer-row">
+        <button type="button" id="btnExport" class="link-btn">导出</button>
+        <span class="footer-sep">|</span>
+        <button type="button" id="btnImport" class="link-btn">导入</button>
+        <span class="footer-sep">|</span>
+        <button type="button" id="btnHelp" class="link-btn">? 帮助</button>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </main>
+
+    <section id="formView" class="subview" hidden>
+      <header class="subbar">
+        <span id="formTitle">添加信息</span>
+        <button type="button" id="btnCloseForm" class="icon-btn" title="关闭">×</button>
+      </header>
+      <div class="form-body">
+        <label class="form-field">
+          <span>姓名</span>
+          <input type="text" id="fName" placeholder="请输入姓名" autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>身份证号</span>
+          <input type="text" id="fId" placeholder="请输入身份证号" autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>手机号</span>
+          <input type="tel" id="fPhone" placeholder="请输入手机号" autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>预约网点（下拉选择不一定会成功）</span>
+          <input type="text" id="fOutlet" placeholder="请输入预约网点" autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>预约数量</span>
+          <input type="number" id="fQty" min="1" max="10" step="1" placeholder="请输入预约数量" value="1">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="btnSave" class="btn btn-primary">保存</button>
+        <button type="button" id="btnCancel" class="btn btn-ghost">取消</button>
+      </div>
+    </section>
+
+    <section id="helpView" class="subview" hidden>
+      <header class="subbar">
+        <span>使用帮助</span>
+        <button type="button" id="btnCloseHelp" class="icon-btn" title="关闭">×</button>
+      </header>
+      <div class="help-body">
+        <p><b>1. 添加信息</b><br>点右上角「+」，填写姓名、身份证号、手机号、预约网点和数量后保存。可保存多套信息，用下拉框切换。</p>
+        <p><b>2. 一键填写</b><br>打开银行纪念币预约页面，点扩展图标，选择信息后点「填写」。插件会按页面标签自动识别并填入表单；网点为下拉框时会尝试匹配选项文字。</p>
+        <p><b>3. 自动获取验证码</b><br>开启后，插件会尝试点击页面上的「获取验证码」按钮，并持续监听剪贴板和页面提示中的 4–8 位数字。浏览器插件无法直接读取手机短信，请复制短信验证码（很多手机会自动复制）。</p>
+        <p><b>4. 自动填写验证码</b><br>开启后，获取到的验证码会自动写入页面的验证码输入框；若只开启「自动获取」而未开启此项，弹窗会提示验证码，由你手动输入。</p>
+        <p><b>5. 自动点击</b><br>开启后，填写完成会尝试点击页面上的「确认预约 / 提交」按钮。请确认信息无误后再开启，避免误提交。</p>
+        <p><b>6. 导入 / 导出</b><br>「导出」保存为 JSON 文件备份；「导入」可从备份文件恢复信息。</p>
+        <p class="help-note">所有信息仅保存在本机浏览器本地存储中，不会上传到任何服务器。</p>
+      </div>
+    </section>
+
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

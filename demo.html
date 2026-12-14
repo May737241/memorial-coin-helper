@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>纪念币预约助手 - 测试页面</title>
+  <style>
+    body { font: 14px/1.8 "Microsoft YaHei", Arial, sans-serif; color: #333; background: #f5f7fa; }
+    .wrap { max-width: 680px; margin: 40px auto; padding: 24px 32px; background: #fff; border: 1px solid #e5e9f0; }
+    h1 { font-size: 20px; text-align: center; color: #c81623; }
+    .row { display: flex; align-items: center; margin: 14px 0; }
+    .row > span { display: inline-block; width: 110px; color: #666; }
+    input, select { height: 30px; padding: 0 8px; border: 1px solid #ccc; width: 260px; font: inherit; }
+    button { margin-top: 18px; padding: 8px 30px; background: #c81623; color: #fff; border: 0; cursor: pointer; }
+    .tip { color: #999; font-size: 12px; text-align: center; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>纪念币预约（模拟测试页）</h1>
+    <div class="row"><span>客户姓名：</span><input id="custName" name="custName" placeholder="请输入姓名"></div>
+    <div class="row"><span>证件号码：</span><input id="certNo" name="certNo" placeholder="请输入身份证号"></div>
+    <div class="row"><span>手机号码：</span><input id="mobile" name="mobile" placeholder="请输入手机号"></div>
+    <div class="row"><span>预约网点：</span>
+      <select id="outlet" name="outlet">
+        <option value="">--请选择--</option>
+        <option value="bj">北京支行</option>
+        <option value="sh">上海支行</option>
+        <option value="gz">广州支行</option>
+      </select>
+    </div>
+    <div class="row"><span>预约数量：</span><input id="quantity" name="quantity" type="number" min="1" max="10" value="1"></div>
+    <div class="row"><span>短信验证码：</span><input id="smsCode" name="smsCode" placeholder="请输入验证码"></div>
+    <button id="submitBtn" type="button">确认预约</button>
+    <p class="tip">此页面仅用于验证插件填充效果，不会提交任何真实预约。</p>
+  </div>
+</body>
+</html>
